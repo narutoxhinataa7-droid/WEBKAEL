@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ECHASTORE — Katalog &amp; Pemesanan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#0b0c10',
+            charcoal: '#13151c',
+            panel: '#1a1d27',
+            ambergold: '#f59e0b',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0b0c10;
+      color: #f3f4f6;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .glass {
+      background: rgba(19, 21, 28, 0.85);
+      backdrop-filter: blur(14px);
+    }
+    .blurred-photo {
+      filter: blur(14px) saturate(1.1);
+      transform: scale(1.14);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-amber-500/30 selection:text-amber-200">
+  <header class="sticky top-0 z-40 glass border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 text-obsidian font-extrabold flex items-center justify-center shadow-lg shadow-amber-500/20">ES</div>
+        <span class="font-bold tracking-tight text-lg text-white">ECHASTORE</span>
+      </div>
+      <div class="flex-1 max-w-md hidden md:block">
+        <input id="searchInput" type="text" placeholder="Cari paket..." class="w-full bg-panel border border-white/10 rounded-xl px-4 py-2 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-amber-400/70" />
+      </div>
+      <button id="openCartBtn" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-obsidian font-semibold text-sm transition cursor-pointer">
+        <span>Keranjang</span>
+        <span id="cartCount" class="px-2 py-0.5 rounded-full bg-obsidian text-amber-300 text-xs font-bold">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Banner Hero dengan Foto Blur -->
+  <section class="relative overflow-hidden border-b border-white/10">
+    <img id="heroBannerImg" src="./banner.jpg" alt="Banner ECHASTORE" class="blurred-photo absolute inset-0 w-full h-full object-cover opacity-45 pointer-events-none" />
+    <div class="relative bg-gradient-to-b from-obsidian/70 via-obsidian/75 to-obsidian">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-11 sm:py-14">
+        <p class="text-xs uppercase tracking-[0.2em] text-amber-400 font-semibold mb-2">ECHASTORE • Katalog &amp; Checkout WhatsApp</p>
+        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight max-w-2xl">
+          Pilih paket, tentukan metode bayar, langsung pesan.
+        </h1>
+        <p class="mt-3 text-gray-300 text-sm sm:text-base max-w-2xl">
+          Konfirmasi pesanan dan kirim bukti pembayaran langsung ke WhatsApp ECHASTORE.
+        </p>
+        <div class="mt-5 md:hidden">
+          <input id="searchInputMobile" type="text" placeholder="Cari paket..." class="w-full bg-panel/90 border border-white/15 rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-amber-400/70" />
+        </div>
+
+        <div class="mt-7 grid grid-cols-1 sm:grid-cols-3 gap-3" id="paymentSummary"></div>
+      </div>
+    </div>
+  </section>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div id="categoryBar" class="flex flex-wrap gap-2"></div>
+      <p id="resultCount" class="text-sm text-gray-400"></p>
+    </div>
+    <div id="catalogGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+  </main>
+
+  <footer class="border-t border-white/10 py-6 text-center text-xs text-gray-500">
+    &copy; 2026 ECHASTORE — Checkout &amp; CS otomatis ke WhatsApp (085181635935).
+  </footer>
+
+  <!-- Modal Detail & Pilih Opsi -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4">
+    <div class="bg-charcoal border border-white/15 rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl max-h-[92vh] flex flex-col">
+      <div class="relative p-5 border-b border-white/10 flex items-start justify-between gap-3 overflow-hidden">
+        <img id="modalBannerImg" src="./banner.jpg" alt="" class="blurred-photo absolute inset-0 w-full h-full object-cover opacity-35 pointer-events-none" />
+        <div class="relative z-10">
+          <span id="modalCategory" class="text-xs uppercase tracking-wider text-amber-400 font-semibold"></span>
+          <h2 id="modalTitle" class="text-xl font-bold text-white mt-0.5"></h2>
+          <p id="modalDesc" class="text-sm text-gray-300 mt-1"></p>
+        </div>
+        <button id="closeDetailBtn" class="relative z-10 w-9 h-9 rounded-full bg-panel/90 text-white flex items-center justify-center shrink-0 cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 space-y-4 overflow-y-auto">
+        <div id="optionList" class="space-y-2.5"></div>
+        <button id="addToCartBtn" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-obsidian font-bold text-sm cursor-pointer">
+          Tambah ke Keranjang
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Drawer Keranjang & Pembayaran -->
+  <div id="cartDrawer" class="fixed inset-0 z-50 hidden justify-end bg-black/75">
+    <div class="bg-charcoal border-l border-white/10 w-full max-w-md h-full flex flex-col">
+      <div class="p-5 border-b border-white/10 flex items-center justify-between">
+        <h2 class="font-bold text-lg text-white">Keranjang &amp; Pembayaran</h2>
+        <button id="closeCartBtn" class="text-gray-400 hover:text-white text-lg cursor-pointer">✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-5 space-y-5">
+        <div id="cartItems" class="space-y-3"></div>
+
+        <div class="space-y-2 pt-3 border-t border-white/10">
+          <label for="buyerName" class="block text-xs font-semibold uppercase tracking-wider text-gray-400">Nama / Catatan Pembeli (Opsional)</label>
+          <input id="buyerName" type="text" placeholder="Contoh: Raka" class="w-full bg-panel border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/70" />
+        </div>
+
+        <div class="space-y-2">
+          <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">Pilih Metode Pembayaran</p>
+          <div id="paymentSelectList" class="space-y-2"></div>
+          <div id="paymentDetailBox" class="p-3.5 rounded-xl bg-obsidian border border-amber-500/30 text-xs space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span id="paymentDetailTitle" class="font-bold text-amber-300"></span>
+              <button id="copyPaymentBtn" type="button" class="px-2.5 py-1 rounded-lg bg-panel border border-white/15 text-white hover:border-amber-400 cursor-pointer">Salin</button>
+            </div>
+            <p id="paymentDetailValue" class="text-gray-200 break-all"></p>
+            <p id="paymentDetailNote" class="text-gray-400"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-5 border-t border-white/10 space-y-3 bg-obsidian/70">
+        <div class="flex items-center justify-between text-sm">
+          <span class="text-gray-400">Total Pembayaran</span>
+          <span id="cartTotal" class="text-lg font-extrabold text-amber-400">Rp0</span>
+        </div>
+        <button id="checkoutBtn" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-obsidian font-bold text-sm cursor-pointer">
+          Konfirmasi &amp; Kirim Bukti ke WhatsApp
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Widget Live Chat Customer Service -->
+  <div class="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2.5">
+    <div id="csPanel" class="hidden w-[calc(100vw-2rem)] max-w-sm bg-charcoal border border-white/15 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+      <div class="px-4 py-3 bg-panel border-b border-white/10 flex items-center justify-between">
+        <div>
+          <p class="text-sm font-bold text-white flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+            Live Chat CS ECHASTORE
+          </p>
+          <p class="text-[11px] text-gray-400">WA: 085181635935</p>
+        </div>
+        <button id="closeCsBtn" type="button" class="text-gray-400 hover:text-white text-sm cursor-pointer">✕</button>
+      </div>
+
+      <div class="px-3 py-2 border-b border-white/10 flex flex-wrap gap-1.5 bg-obsidian/50">
+        <button type="button" data-faq="Cara bayar & kirim bukti transfernya gimana?" class="cs-faq px-2.5 py-1 rounded-lg bg-panel border border-white/10 text-[11px] text-amber-300 hover:border-amber-400 cursor-pointer">Cara bayar</button>
+        <button type="button" data-faq="Info jadwal VCS & ketersediaan slot dong." class="cs-faq px-2.5 py-1 rounded-lg bg-panel border border-white/10 text-[11px] text-amber-300 hover:border-amber-400 cursor-pointer">Info VCS</button>
+        <button type="button" data-faq="Detail benefit VVIP Grup by Echa apa saja?" class="cs-faq px-2.5 py-1 rounded-lg bg-panel border border-white/10 text-[11px] text-amber-300 hover:border-amber-400 cursor-pointer">VVIP Grup</button>
+      </div>
+
+      <div id="csMessages" class="p-3.5 space-y-2.5 max-h-60 overflow-y-auto text-xs"></div>
+
+      <form id="csForm" class="p-3 border-t border-white/10 bg-obsidian/70 space-y-2">
+        <div class="flex gap-2">
+          <input id="csInput" type="text" placeholder="Tulis pesan ke CS..." class="flex-1 bg-panel border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-amber-400/70" />
+          <button type="submit" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-obsidian font-bold text-xs cursor-pointer">Kirim</button>
+        </div>
+        <button id="csWaBtn" type="button" class="w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-obsidian font-bold text-xs cursor-pointer">
+          Lanjut Chat di WhatsApp (085181635935)
+        </button>
+      </form>
+    </div>
+
+    <button id="toggleCsBtn" type="button" class="px-4 py-3 rounded-full bg-emerald-500 hover:bg-emerald-400 text-obsidian font-bold text-sm shadow-xl shadow-emerald-500/20 flex items-center gap-2 cursor-pointer">
+      <span>Live Chat CS</span>
+    </button>
+  </div>
+
+  <script>
+    const STORE_NAME = 'ECHASTORE';
+    const CS_PHONE_DISPLAY = '085181635935';
+    const WHATSAPP_NUMBER = '6285181635935';
+
+    // Ganti dengan foto kamu (misal upload ke repo sebagai ./banner.jpg atau URL foto)
+    const HERO_BANNER_IMAGE = './banner.jpg';
+
+    const PAYMENT_METHODS = [
+      {
+        id: 'transfer',
+        label: 'Transfer Bank',
+        short: 'Atur bank di kode',
+        detail: 'Isi no. rekening & a.n. di PAYMENT_METHODS',
+        note: 'Kirim bukti transfer ke WhatsApp setelah checkout.'
+      },
+      {
+        id: 'qris',
+        label: 'QRIS',
+        short: 'Minta QR ke admin',
+        detail: 'QRIS tersedia via chat WhatsApp',
+        note: 'Admin akan mengirimkan QRIS terbaru.'
+      },
+      {
+        id: 'ewallet',
+        label: 'E-Wallet',
+        short: 'Atur e-wallet di kode',
+        detail: 'Isi nomor DANA / GoPay / OVO di PAYMENT_METHODS',
+        note: 'Cek nama penerima sebelum transfer.'
+      }
+    ];
+
+    const CATALOG = [
+      {
+        id: 'video-pribadi',
+        category: 'Video Pribadi',
+        title: 'Video Pribadi (Durasi ±5 Menit)',
+        description: 'Pilih jumlah video pribadi sesuai kebutuhanmu.',
+        badge: 'Mulai 20K',
+        bannerImage: HERO_BANNER_IMAGE,
+        options: [
+          { id: 'vp-4', label: '4 Video Pribadi (±5 menit)', price: 20000 },
+          { id: 'vp-8', label: '8 Video Pribadi (±5 menit)', price: 35000 },
+          { id: 'vp-12', label: '12 Video Pribadi (±5 menit)', price: 60000 }
+        ]
+      },
+      {
+        id: 'vcs',
+        category: 'VCS',
+        title: 'Paket VCS',
+        description: 'Pilih durasi sesi VCS yang diinginkan.',
+        badge: 'Mulai 25K',
+        bannerImage: HERO_BANNER_IMAGE,
+        options: [
+          { id: 'vcs-5', label: 'VCS 5 Menit', price: 25000 },
+          { id: 'vcs-10', label: 'VCS 10 Menit', price: 35000 },
+          { id: 'vcs-unlimited', label: 'VCS Sepuasnya', price: 100000 }
+        ]
+      },
+      {
+        id: 'vvip-grup',
+        category: 'VVIP Grup',
+        title: 'VVIP Grup by Echa',
+        description: 'Akses grup VVIP sesuai periode langganan.',
+        badge: 'Mulai 30K',
+        bannerImage: HERO_BANNER_IMAGE,
+        options: [
+          { id: 'vvip-week', label: 'Seminggu', price: 30000 },
+          { id: 'vvip-month', label: 'Sebulan', price: 60000 },
+          { id: 'vvip-perm', label: 'Permanent', price: 150000 }
+        ]
+      },
+      {
+        id: 'paket-video-foto',
+        category: 'Paket Video + Foto',
+        title: 'Paket Video + PAP',
+        description: 'Kombinasi video dan PAP dalam satu paket.',
+        badge: 'Mulai 40K',
+        bannerImage: HERO_BANNER_IMAGE,
+        options: [
+          { id: 'vf-1', label: '4 Video + 5 PAP', price: 40000 },
+          { id: 'vf-2', label: '8 Video + 8 PAP', price: 65000 },
+          { id: 'vf-3', label: '12 Video + 10 PAP', price: 85000 }
+        ]
+      }
+    ];
+
+    const CATEGORIES = ['Semua', ...new Set(CATALOG.map(c => c.category))];
+    let activeCategory = 'Semua';
+    let searchQuery = '';
+    let selectedItem = null;
+    let selectedOptionId = '';
+    let selectedPaymentId = PAYMENT_METHODS[0]?.id || '';
+    let cart = [];
+
+    const CS_STORAGE_KEY = 'echastore_cs_chat_v1';
+    let csMessages = (() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CS_STORAGE_KEY) || 'null');
+        if (Array.isArray(saved) && saved.length) return saved;
+      } catch (_) {}
+      return [
+        { from: 'cs', text: `Halo di ${STORE_NAME}! Ada yang bisa dibantu? Kamu juga bisa langsung chat CS di ${CS_PHONE_DISPLAY}.` }
+      ];
+    })();
+
+    const formatIDR = n => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
+
+    function applyHeroBanner() {
+      const el = document.getElementById('heroBannerImg');
+      if (el && HERO_BANNER_IMAGE) el.src = HERO_BANNER_IMAGE;
+    }
+
+    function renderPaymentSummary() {
+      document.getElementById('paymentSummary').innerHTML = PAYMENT_METHODS.map(p => `
+        <div class="p-3.5 rounded-xl bg-charcoal/85 border border-white/10">
+          <p class="text-xs font-bold text-amber-400">${p.label}</p>
+          <p class="text-sm font-semibold text-white mt-0.5">${p.short}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderCategories() {
+      const bar = document.getElementById('categoryBar');
+      bar.innerHTML = CATEGORIES.map(cat => `
+        <button data-cat="${cat}" class="cat-btn px-4 py-2 rounded-xl text-sm font-medium border cursor-pointer ${cat === activeCategory ? 'bg-amber-500 text-obsidian border-amber-500 font-semibold' : 'bg-panel text-gray-300 border-white/10'}">${cat}</button>
+      `).join('');
+      bar.querySelectorAll('.cat-btn').forEach(btn => btn.addEventListener('click', () => {
+        activeCategory = btn.dataset.cat;
+        renderCategories();
+        renderGrid();
+      }));
+    }
+
+    function renderGrid() {
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = CATALOG.filter(item =>
+        (activeCategory === 'Semua' || item.category === activeCategory) &&
+        (!q ||
+          item.title.toLowerCase().includes(q) ||
+          item.category.toLowerCase().includes(q) ||
+          item.options.some(o => o.label.toLowerCase().includes(q)))
+      );
+      document.getElementById('resultCount').textContent = `${filtered.length} kategori`;
+      document.getElementById('catalogGrid').innerHTML = filtered.length ? filtered.map(item => `
+        <article class="relative bg-charcoal border border-white/10 rounded-2xl overflow-hidden flex flex-col justify-between gap-4 hover:border-amber-400/50 transition">
+          <div class="relative h-28 overflow-hidden border-b border-white/10">
+            <img src="${item.bannerImage || HERO_BANNER_IMAGE}" alt="${item.title}" class="blurred-photo w-full h-full object-cover opacity-55" />
+            <div class="absolute inset-0 bg-gradient-to-t from-charcoal via-charcoal/40 to-transparent"></div>
+            <div class="relative z-10 h-full p-4 flex items-end justify-between gap-2">
+              <span class="text-[11px] uppercase tracking-wider text-amber-300 font-semibold">${item.category}</span>
+              <span class="text-xs px-2.5 py-0.5 rounded-full bg-obsidian/80 border border-white/15 text-amber-300 font-semibold">${item.badge}</span>
+            </div>
+          </div>
+          <div class="px-5 pb-5 flex-1 flex flex-col justify-between gap-4">
+            <div class="space-y-2">
+              <h3 class="text-white font-bold text-lg">${item.title}</h3>
+              <p class="text-xs text-gray-400">${item.description}</p>
+              <ul class="pt-2 space-y-1.5 border-t border-white/10 text-xs text-gray-300">
+                ${item.options.map(o => `<li class="flex items-center justify-between gap-2"><span>${o.label}</span><span class="text-amber-300 font-semibold">${formatIDR(o.price)}</span></li>`).join('')}
+              </ul>
+            </div>
+            <button data-id="${item.id}" class="detail-trigger w-full py-2.5 rounded-xl bg-panel hover:bg-amber-500 hover:text-obsidian border border-white/10 text-xs font-bold text-white transition cursor-pointer">
+              Pilih Paket
+            </button>
+          </div>
+        </article>
+      `).join('') : `<div class="col-span-full text-center py-12 text-gray-400">Tidak ada paket yang cocok.</div>`;
+      document.querySelectorAll('.detail-trigger').forEach(el => el.addEventListener('click', () => openDetail(el.dataset.id)));
+    }
+
+    function openDetail(id) {
+      selectedItem = CATALOG.find(c => c.id === id);
+      if (!selectedItem) return;
+      selectedOptionId = selectedItem.options[0]?.id || '';
+      const modalImg = document.getElementById('modalBannerImg');
+      if (modalImg) modalImg.src = selectedItem.bannerImage || HERO_BANNER_IMAGE;
+      document.getElementById('modalCategory').textContent = selectedItem.category;
+      document.getElementById('modalTitle').textContent = selectedItem.title;
+      document.getElementById('modalDesc').textContent = selectedItem.description;
+      renderOptions();
+      document.getElementById('detailModal').classList.replace('hidden', 'flex');
+    }
+
+    function renderOptions() {
+      const box = document.getElementById('optionList');
+      box.innerHTML = selectedItem.options.map(opt => {
+        const active = opt.id === selectedOptionId;
+        return `
+          <button type="button" data-opt="${opt.id}" class="opt-btn w-full text-left p-4 rounded-xl border flex items-center justify-between gap-3 cursor-pointer ${active ? 'border-amber-400 bg-amber-500/10' : 'border-white/10 bg-panel'}">
+            <span class="text-sm font-semibold text-white">${opt.label}</span>
+            <span class="text-sm font-bold text-amber-300">${formatIDR(opt.price)}</span>
+          </button>
+        `;
+      }).join('');
+      box.querySelectorAll('.opt-btn').forEach(btn => btn.addEventListener('click', () => {
+        selectedOptionId = btn.dataset.opt;
+        renderOptions();
+      }));
+    }
+
+    function closeDetail() {
+      document.getElementById('detailModal').classList.replace('flex', 'hidden');
+    }
+
+    function renderPaymentSelector() {
+      const list = document.getElementById('paymentSelectList');
+      list.innerHTML = PAYMENT_METHODS.map(p => `
+        <button type="button" data-pay="${p.id}" class="pay-btn w-full text-left px-3.5 py-2.5 rounded-xl border text-sm flex items-center justify-between cursor-pointer ${p.id === selectedPaymentId ? 'border-amber-400 bg-amber-500/10 text-white font-semibold' : 'border-white/10 bg-panel text-gray-300'}">
+          <span>${p.label}</span>
+          <span class="text-xs text-gray-400">${p.short}</span>
+        </button>
+      `).join('');
+      list.querySelectorAll('.pay-btn').forEach(btn => btn.addEventListener('click', () => {
+        selectedPaymentId = btn.dataset.pay;
+        renderPaymentSelector();
+        renderPaymentDetail();
+      }));
+      renderPaymentDetail();
+    }
+
+    function renderPaymentDetail() {
+      const current = PAYMENT_METHODS.find(p => p.id === selectedPaymentId) || PAYMENT_METHODS[0];
+      if (!current) return;
+      document.getElementById('paymentDetailTitle').textContent = current.label;
+      document.getElementById('paymentDetailValue').textContent = current.detail;
+      document.getElementById('paymentDetailNote').textContent = current.note;
+    }
+
+    function renderCart() {
+      document.getElementById('cartCount').textContent = cart.length;
+      const total = cart.reduce((s, i) => s + i.price, 0);
+      document.getElementById('cartTotal').textContent = formatIDR(total);
+      document.getElementById('checkoutBtn').disabled = !cart.length;
+      const list = document.getElementById('cartItems');
+      list.innerHTML = cart.length ? cart.map((item, idx) => `
+        <div class="p-3.5 rounded-xl bg-panel border border-white/10 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-sm font-semibold text-white">${item.label}</p>
+            <p class="text-xs text-gray-400">${item.category} • ${formatIDR(item.price)}</p>
+          </div>
+          <button data-idx="${idx}" class="remove-item text-xs text-red-400 cursor-pointer">Hapus</button>
+        </div>
+      `).join('') : `<p class="text-sm text-gray-400 text-center py-6">Keranjang masih kosong.</p>`;
+      list.querySelectorAll('.remove-item').forEach(b => b.addEventListener('click', () => {
+        cart.splice(Number(b.dataset.idx), 1);
+        renderCart();
+      }));
+    }
+
+    function saveCsMessages() {
+      try { localStorage.setItem(CS_STORAGE_KEY, JSON.stringify(csMessages)); } catch (_) {}
+    }
+
+    function renderCsMessages() {
+      const box = document.getElementById('csMessages');
+      box.innerHTML = csMessages.map(m => `
+        <div class="flex ${m.from === 'user' ? 'justify-end' : 'justify-start'}">
+          <div class="max-w-[85%] px-3 py-2 rounded-xl ${m.from === 'user' ? 'bg-amber-500 text-obsidian font-medium' : 'bg-panel border border-white/10 text-gray-200'}">${m.text}</div>
+        </div>
+      `).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function getAutoReply(q) {
+      const s = q.toLowerCase();
+      if (s.includes('bayar') || s.includes('transfer') || s.includes('qris') || s.includes('rek')) {
+        return `Pembayaran bisa lewat Transfer Bank, QRIS, atau E-Wallet. Setelah checkout, kirim bukti ke WA ${CS_PHONE_DISPLAY}.`;
+      }
+      if (s.includes('vcs')) {
+        return `Paket VCS tersedia 5 menit (25K), 10 menit (35K), dan sepuasnya (100K). Klik "Lanjut Chat di WhatsApp" untuk cek jadwal.`;
+      }
+      if (s.includes('vvip') || s.includes('grup')) {
+        return `VVIP Grup by Echa tersedia Seminggu (30K), Sebulan (60K), dan Permanent (150K).`;
+      }
+      return `Pesanmu sudah tercatat di sini. Klik "Lanjut Chat di WhatsApp" supaya langsung masuk ke CS ${CS_PHONE_DISPLAY}.`;
+    }
+
+    function sendCsMessage(text) {
+      const clean = text.trim();
+      if (!clean) return;
+      csMessages.push({ from: 'user', text: clean });
+      csMessages.push({ from: 'cs', text: getAutoReply(clean) });
+      saveCsMessages();
+      renderCsMessages();
+    }
+
+    function openCsWhatsApp(customText) {
+      const lastUser = [...csMessages].reverse().find(m => m.from === 'user')?.text;
+      const msg = customText || lastUser || `Halo CS ${STORE_NAME}, saya mau tanya info paket & pemesanan.`;
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    document.getElementById('toggleCsBtn').addEventListener('click', () => {
+      document.getElementById('csPanel').classList.toggle('hidden');
+      renderCsMessages();
+    });
+    document.getElementById('closeCsBtn').addEventListener('click', () => {
+      document.getElementById('csPanel').classList.add('hidden');
+    });
+    document.querySelectorAll('.cs-faq').forEach(btn => btn.addEventListener('click', () => {
+      sendCsMessage(btn.dataset.faq);
+    }));
+    document.getElementById('csForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const input = document.getElementById('csInput');
+      const val = input.value;
+      if (!val.trim()) return;
+      sendCsMessage(val);
+      input.value = '';
+    });
+    document.getElementById('csWaBtn').addEventListener('click', () => openCsWhatsApp());
+
+    document.getElementById('addToCartBtn').addEventListener('click', () => {
+      if (!selectedItem) return;
+      const opt = selectedItem.options.find(o => o.id === selectedOptionId) || selectedItem.options[0];
+      if (!opt) return;
+      cart.push({
+        category: selectedItem.category,
+        label: opt.label,
+        price: opt.price
+      });
+      renderCart();
+      closeDetail();
+      document.getElementById('cartDrawer').classList.replace('hidden', 'flex');
+    });
+
+    document.getElementById('copyPaymentBtn').addEventListener('click', () => {
+      const text = document.getElementById('paymentDetailValue').textContent;
+      navigator.clipboard?.writeText(text).catch(() => {});
+    });
+
+    document.getElementById('closeDetailBtn').addEventListener('click', closeDetail);
+    document.getElementById('openCartBtn').addEventListener('click', () => document.getElementById('cartDrawer').classList.replace('hidden', 'flex'));
+    document.getElementById('closeCartBtn').addEventListener('click', () => document.getElementById('cartDrawer').classList.replace('flex', 'hidden'));
+
+    document.getElementById('checkoutBtn').addEventListener('click', () => {
+      if (!cart.length) return;
+      const total = cart.reduce((s, i) => s + i.price, 0);
+      const pay = PAYMENT_METHODS.find(p => p.id === selectedPaymentId) || PAYMENT_METHODS[0];
+      const buyer = document.getElementById('buyerName').value.trim();
+      const lines = cart.map((i, idx) => `${idx + 1}. ${i.label} (${i.category}) - ${formatIDR(i.price)}`);
+      const msg = [
+        `Halo ${STORE_NAME}, saya mau pesan:`,
+        ...(buyer ? [`Catatan: ${buyer}`] : []),
+        '',
+        ...lines,
+        '',
+        `Total: ${formatIDR(total)}`,
+        `Metode bayar: ${pay ? `${pay.label} (${pay.detail})` : '-'}`,
+        'Saya akan kirim bukti pembayaran setelah ini.'
+      ].join('\n');
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank');
+    });
+
+    const syncSearch = v => {
+      searchQuery = v;
+      document.getElementById('searchInput').value = v;
+      document.getElementById('searchInputMobile').value = v;
+      renderGrid();
+    };
+    document.getElementById('searchInput').addEventListener('input', e => syncSearch(e.target.value));
+    document.getElementById('searchInputMobile').addEventListener('input', e => syncSearch(e.target.value));
+
+    applyHeroBanner();
+    renderPaymentSummary();
+    renderPaymentSelector();
+    renderCategories();
+    renderGrid();
+    renderCart();
+    renderCsMessages();
+  </script>
+</body>
+</html>
