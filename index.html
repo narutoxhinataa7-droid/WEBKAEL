@@ -193,30 +193,34 @@
     const WHATSAPP_NUMBER = '6285181635935';
 
     // Ganti dengan foto kamu (misal upload ke repo sebagai ./banner.jpg atau URL foto)
-    const HERO_BANNER_IMAGE = './banner.jpg';
+    const HERO_BANNER_IMAGE = '/IMG_20261210_122324_129.jpg';
 
     const PAYMENT_METHODS = [
-      {
-        id: 'transfer',
-        label: 'Transfer Bank',
-        short: 'Atur bank di kode',
-        detail: 'Isi no. rekening & a.n. di PAYMENT_METHODS',
-        note: 'Kirim bukti transfer ke WhatsApp setelah checkout.'
-      },
-      {
-        id: 'qris',
-        label: 'QRIS',
-        short: 'Minta QR ke admin',
-        detail: 'QRIS tersedia via chat WhatsApp',
-        note: 'Admin akan mengirimkan QRIS terbaru.'
-      },
-      {
-        id: 'ewallet',
-        label: 'E-Wallet',
-        short: 'Atur e-wallet di kode',
-        detail: 'Isi nomor DANA / GoPay / OVO di PAYMENT_METHODS',
-        note: 'Cek nama penerima sebelum transfer.'
-      }
+       {
+    id: 'dana',
+    label: 'DANA',
+    short: 'QR Merchant',
+    detail: 'ECHAA.',
+    note: 'Kirim screenshot bukti transfer ke WhatsApp setelah checkout.',
+    qrImage: './qr-merchant.jpg'
+  },
+  {
+    id: 'gopay',
+    label: 'GoPay',
+    short: '081363216373',
+    detail: 'GoPay: dvnechaa',
+    note: 'Cek nama penerima sebelum transfer, lalu kirim bukti ke WhatsApp.'
+  },
+  {
+    id: 'shopeepay',
+    label: 'ShopeePay',
+    short: 'QR Merchant',
+    detail: 'ECHAA',
+    note: 'Kirim screenshot bukti transfer ke WhatsApp setelah checkout.',
+    qrImage: './qr-merchant.jpg'
+  }
+
+
     ];
 
     const CATALOG = [
